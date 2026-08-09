@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Spam Detection Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1f2937;
+      --border: #334155;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top right, #1e293b 0%, var(--bg) 55%);
+      min-height: 100vh;
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .dashboard {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: #f8fafc;
+    }
+
+    .algorithm-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .algo-card {
+      background: var(--card);
+      border: 1px solid #374151;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.2s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .algo-card.running {
+      border-color: var(--accent);
+      background: #172554;
+      transform: translateX(3px);
+    }
+
+    .algo-title {
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .algo-result {
+      color: var(--muted);
+      font-size: 0.93rem;
+      text-align: right;
+    }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .pill.spam {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .pill.ham {
+      background: rgba(34, 197, 94, 0.2);
+      color: #bbf7d0;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .input-help {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0b1220;
+      color: var(--text);
+      padding: 12px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    button {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.96;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .result {
+      max-width: 1100px;
+      margin: 18px auto 0;
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(160px, 1fr)) 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .metric {
+      background: var(--card);
+      border: 1px solid #374151;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .final {
+      text-align: center;
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid #334155;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+
+    .final.ham {
+      color: var(--success);
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .final.spam {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.13);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    @media (max-width: 920px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+      .result {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <section class="panel">
+      <h2>Algorithm Panel</h2>
+      <div class="algorithm-list" id="algorithmList"></div>
+    </section>
+
+    <section class="panel">
+      <h2>User Input Panel</h2>
+      <p class="input-help">Enter a message and click <b>Detect Spam</b>.</p>
+      <textarea id="messageInput" placeholder="Enter a message"></textarea>
+      <div class="actions">
+        <button id="detectBtn">Detect Spam</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="result">
+    <div class="metric">
+      <div class="metric-label">Spam Votes</div>
+      <div class="metric-value" id="spamVotes">0 / 5</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Ham Votes</div>
+      <div class="metric-value" id="hamVotes">0 / 5</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Weighted Spam Score (Threshold: 0.65)</div>
+      <div class="metric-value" id="weightedScore">0.0000</div>
+    </div>
+    <div class="final ham" id="finalPrediction">FINAL PREDICTION: HAM</div>
+  </section>
+
+  <script>
+    const THRESHOLD = 0.65;
+    const algorithms = [
+      { name: "Naive Bayes", weight: 0.1822 },
+      { name: "Logistic Regression", weight: 0.2047 },
+      { name: "Support Vector Machine (SVM)", weight: 0.2052 },
+      { name: "Random Forest", weight: 0.2039 },
+      { name: "K-Nearest Neighbors (KNN)", weight: 0.2039 }
+    ];
+
+    const spamPatterns = [
+      "lottery", "won", "winner", "prize", "free", "urgent", "claim",
+      "click", "offer", "cash", "money", "credit", "bonus", "congratulations"
+    ];
+
+    const hamPatterns = [
+      "how are you doing today",
+      "where are you now",
+      "i will call you later",
+      "let's meet tomorrow at the office",
+      "did you finish the assignment",
+      "please send me the report",
+      "i reached home safely",
+      "can you come to class today",
+      "i will message you after lunch",
+      "thank you for your help",
+      "are you free this evening",
+      "let's discuss the project tomorrow",
+      "i will send the notes to you",
+      "please check your email",
+      "i am waiting near the library",
+      "how are you", "hello", "hi", "meeting", "thanks", "ok", "family", "home",
+      "office", "assignment", "report", "class", "lunch", "project", "notes",
+      "email", "library", "tomorrow", "evening", "message", "call", "send"
+    ];
+
+    const listEl = document.getElementById("algorithmList");
+    const detectBtn = document.getElementById("detectBtn");
+    const messageInput = document.getElementById("messageInput");
+    const spamVotesEl = document.getElementById("spamVotes");
+    const hamVotesEl = document.getElementById("hamVotes");
+    const weightedScoreEl = document.getElementById("weightedScore");
+    const finalPredictionEl = document.getElementById("finalPrediction");
+
+    function createCard(algo) {
+      const card = document.createElement("div");
+      card.className = "algo-card";
+      card.innerHTML = `
+        <div class="algo-title">${algo.name}</div>
+        <div class="algo-result">
+          <span class="pill ham">Ham</span><br>
+          Weight: ${algo.weight.toFixed(4)}
+        </div>
+      `;
+      return card;
+    }
+
+    const cards = algorithms.map((algo) => {
+      const card = createCard(algo);
+      listEl.appendChild(card);
+      return card;
+    });
+
+    function hasPattern(text, patterns) {
+      return patterns.some((word) => text.includes(word));
+    }
+
+    function simulatePrediction(message) {
+      const normalized = message.trim().toLowerCase();
+      const obviousSpam = hasPattern(normalized, spamPatterns);
+      const obviousHam = hasPattern(normalized, hamPatterns);
+
+      // Base result can mimic your existing 3/5 split.
+      const baseVotes = ["Ham", "Spam", "Spam", "Spam", "Ham"];
+      const votes = baseVotes.slice();
+
+      // Make simulation responsive to message intent.
+      if (obviousSpam) {
+        votes[0] = "Spam";
+        votes[4] = "Spam";
+      } else if (obviousHam) {
+        votes[1] = "Ham";
+        votes[2] = "Ham";
+      } else if (normalized.length <= 4) {
+        votes[0] = "Ham";
+        votes[3] = "Ham";
+      }
+
+      let weightedSpamScore = 0;
+      let spamVotes = 0;
+      votes.forEach((vote, i) => {
+        if (vote === "Spam") {
+          weightedSpamScore += algorithms[i].weight;
+          spamVotes += 1;
+        }
+      });
+      const hamVotes = algorithms.length - spamVotes;
+      const final = weightedSpamScore > THRESHOLD ? "SPAM" : "HAM";
+
+      return { votes, spamVotes, hamVotes, weightedSpamScore, final };
+    }
+
+    function renderResult(result) {
+      result.votes.forEach((vote, i) => {
+        const card = cards[i];
+        const resultEl = card.querySelector(".algo-result");
+        const cls = vote === "Spam" ? "spam" : "ham";
+        resultEl.innerHTML = `
+          <span class="pill ${cls}">${vote}</span><br>
+          Weight: ${algorithms[i].weight.toFixed(4)}
+        `;
+      });
+
+      spamVotesEl.textContent = `${result.spamVotes} / 5`;
+      hamVotesEl.textContent = `${result.hamVotes} / 5`;
+      weightedScoreEl.textContent = `${result.weightedSpamScore.toFixed(4)} (Threshold: ${THRESHOLD})`;
+      finalPredictionEl.textContent = `FINAL PREDICTION: ${result.final}`;
+      finalPredictionEl.className = `final ${result.final.toLowerCase()}`;
+    }
+
+    async function runAnimation(message) {
+      detectBtn.disabled = true;
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].classList.add("running");
+        await new Promise((r) => setTimeout(r, 170));
+        cards[i].classList.remove("running");
+      }
+      const result = simulatePrediction(message);
+      renderResult(result);
+      detectBtn.disabled = false;
+    }
+
+    detectBtn.addEventListener("click", () => {
+      const msg = messageInput.value.trim();
+      if (!msg) {
+        alert("Please enter a message.");
+        return;
+      }
+      runAnimation(msg);
+    });
+  </script>
+</body>
+</html>
